@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>note エディタ</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+html,body{height:100%;}
+body{font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Yu Gothic UI",sans-serif;background:#eeede8;display:flex;flex-direction:column;}
+.topbar{display:flex;align-items:center;justify-content:space-between;padding:8px 16px;background:#e6e5e0;border-bottom:0.5px solid #d8d7d2;flex-shrink:0;}
+.topbar-title{font-size:13px;font-weight:600;color:#333;}
+.topbar-sub{font-size:11px;color:#999;}
+.wrap{display:flex;flex:1;overflow:hidden;}
+.left{flex:1;display:flex;flex-direction:column;min-width:0;background:#fff;}
+.toolbar{display:flex;gap:4px;padding:7px 10px;background:#fafaf8;border-bottom:0.5px solid #e4e4e0;flex-wrap:wrap;align-items:center;flex-shrink:0;}
+.toolbar button{padding:4px 11px;font-size:12px;font-family:inherit;border:0.5px solid #ccc;border-radius:6px;background:#fff;color:#333;cursor:pointer;}
+.toolbar button:hover{background:#f0efeb;}
+.toolbar button:active{transform:scale(0.97);}
+.tlabel{font-size:11px;color:#bbb;padding:0 3px;}
+.tsep{width:0.5px;height:16px;background:#ddd;margin:0 4px;}
+#editor{flex:1;padding:16px;font-size:14px;line-height:1.85;border:none;outline:none;resize:none;font-family:"Menlo","Monaco","Courier New",monospace;color:#222;background:#fff;}
+.footer{padding:5px 14px;font-size:11px;color:#bbb;border-top:0.5px solid #e4e4e0;background:#fafaf8;display:flex;justify-content:space-between;flex-shrink:0;}
+.right{width:320px;flex-shrink:0;display:flex;flex-direction:column;align-items:center;padding:12px 12px 8px;gap:8px;background:#e2e1dc;border-left:0.5px solid #d4d3ce;}
+.rlabel{font-size:10px;color:#999;letter-spacing:0.08em;display:flex;align-items:center;gap:6px;}
+.rpx{font-size:10px;background:#fff;border:0.5px solid #ccc;border-radius:8px;padding:2px 8px;color:#666;}
+.phone-outer{background:#1c1c1e;border-radius:44px;padding:10px;box-shadow:0 4px 20px rgba(0,0,0,0.18);}
+.phone-body{background:#fff;border-radius:34px;overflow:hidden;width:240px;}
+.island-bar{background:#1c1c1e;display:flex;justify-content:center;padding:6px 0 5px;}
+.island{width:72px;height:19px;background:#000;border-radius:10px;display:flex;align-items:center;justify-content:center;gap:8px;}
+.cam{width:7px;height:7px;border-radius:50%;background:#1a1a1a;border:1.5px solid #2a2a2a;}
+.mic{width:4px;height:4px;border-radius:50%;background:#1a1a1a;border:1px solid #2a2a2a;}
+.note-bar{display:flex;align-items:center;justify-content:space-between;padding:8px 14px;border-bottom:0.5px solid #f0f0f0;}
+.note-logo{font-size:19px;font-weight:900;color:#000;font-family:Georgia,serif;letter-spacing:-0.5px;}
+.note-icons{display:flex;gap:10px;}
+.note-icon{width:18px;height:18px;background:#e8e8e8;border-radius:50%;}
+#preview-scroll{height:460px;overflow-y:auto;}
+#preview-scroll::-webkit-scrollbar{width:2px;}
+#preview-scroll::-webkit-scrollbar-thumb{background:#ddd;border-radius:2px;}
+.note-content{padding:12px 16px 28px;font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","BIZ UDPGothic","Yu Gothic",sans-serif;font-size:8px;line-height:1.9;color:#1a1a1a;word-break:break-all;}
+.note-content h1{font-size:10.5px;font-weight:700;line-height:1.45;margin:10px 0 7px;color:#111;}
+.note-content h2{font-size:9.2px;font-weight:700;line-height:1.45;margin:14px 0 6px;color:#111;border-bottom:1px solid #f0f0f0;padding-bottom:6px;}
+.note-content h3{font-size:8.6px;font-weight:700;margin:10px 0 4px;color:#222;}
+.note-content p{margin-bottom:9px;color:#333;}
+.note-content hr{border:none;border-top:1px solid #ebebeb;margin:14px 0;}
+.note-content strong{font-weight:700;color:#111;}
+.note-content em{font-style:italic;}
+.note-content blockquote{border-left:2.5px solid #d0d0d0;padding-left:9px;color:#666;margin:8px 0;}
+</style>
+</head>
+<body>
+<div class="topbar">
+  <span class="topbar-title">note エディタ</span>
+  <span class="topbar-sub">左で執筆 → 右でスマホ表示を確認</span>
+</div>
+<div class="wrap">
+  <div class="left">
+    <div class="toolbar">
+      <span class="tlabel">見出し</span>
+      <button onclick="ins('# ','')">H1</button>
+      <button onclick="ins('## ','')">H2</button>
+      <button onclick="ins('### ','')">H3</button>
+      <div class="tsep"></div>
+      <span class="tlabel">書式</span>
+      <button onclick="ins('**','**')"><b>B</b></button>
+      <button onclick="ins('*','*')"><i>I</i></button>
+      <button onclick="ins('> ','')">❝</button>
+      <button onclick="ins('\n---\n','')">―</button>
+    </div>
+    <textarea id="editor" placeholder="ここに記事を書く..." oninput="render()"></textarea>
+    <div class="footer">
+      <span id="cnt">0文字（空白除く）</span>
+      <span>Markdown記法対応</span>
+    </div>
+  </div>
+  <div class="right">
+    <div class="rlabel">スマホプレビュー <span class="rpx">390px</span></div>
+    <div class="phone-outer">
+      <div class="phone-body">
+        <div class="island-bar"><div class="island"><div class="cam"></div><div class="mic"></div></div></div>
+        <div class="note-bar">
+          <div class="note-logo">note</div>
+          <div class="note-icons"><div class="note-icon"></div><div class="note-icon"></div></div>
+        </div>
+        <div id="preview-scroll">
+          <div class="note-content" id="preview"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+function md(text){
+  const lines=text.split('\n');
+  let html='',buf=[];
+  function flush(){
+    if(!buf.length)return;
+    const c=buf.join('<br>').replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>').replace(/\*(.+?)\*/g,'<em>$1</em>');
+    if(c.trim())html+='<p>'+c+'</p>';
+    buf=[];
+  }
+  const inline=s=>s.replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>').replace(/\*(.+?)\*/g,'<em>$1</em>');
+  for(const line of lines){
+    if(/^# /.test(line)){flush();html+='<h1>'+inline(line.slice(2))+'</h1>';}
+    else if(/^## /.test(line)){flush();html+='<h2>'+inline(line.slice(3))+'</h2>';}
+    else if(/^### /.test(line)){flush();html+='<h3>'+inline(line.slice(4))+'</h3>';}
+    else if(line==='---'){flush();html+='<hr>';}
+    else if(/^> /.test(line)){flush();html+='<blockquote>'+inline(line.slice(2))+'</blockquote>';}
+    else if(line.trim()===''){flush();}
+    else{buf.push(line);}
+  }
+  flush();
+  return html;
+}
+function render(){
+  document.getElementById('preview').innerHTML=md(document.getElementById('editor').value);
+  const v=document.getElementById('editor').value;
+  document.getElementById('cnt').textContent=v.replace(/\s/g,'').length.toLocaleString()+'文字（空白除く）';
+}
+function ins(before,after){
+  const ta=document.getElementById('editor');
+  const s=ta.selectionStart,e=ta.selectionEnd;
+  const sel=ta.value.substring(s,e);
+  ta.value=ta.value.substring(0,s)+before+sel+after+ta.value.substring(e);
+  ta.selectionStart=s+before.length;
+  ta.selectionEnd=s+before.length+sel.length;
+  ta.focus();render();
+}
+render();
+</script>
+</body>
+</html>
